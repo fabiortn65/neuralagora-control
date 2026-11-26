@@ -6,6 +6,7 @@ import json
 import logging
 import mimetypes
 import os
+import re
 import struct
 import time
 import uuid
@@ -34,13 +35,57 @@ app.mount("/output", StaticFiles(directory=runpod_client.CARTELLA_OUTPUT), name=
 
 # ------------------------------------------------------------------ utilità
 def _intestazione(d: Decisione) -> str:
+    if d.vocale:
+        return ""
     web = f" · 🔎 web (*{d.motivo_web}*)" if d.serve_web else ""
     return f"> 🏛️ **Capo** → {d.agente} · *{d.motivo}*{web}\n\n"
 
 
 def _coda(d: Decisione, fonti: list[tuple[str, str]]) -> str:
     """Quello che va in fondo alla risposta: fonti web ed eventuale suggerimento."""
+    if d.vocale:
+        return ""
     return _fonti_md(fonti) + (f"\n\n{d.suggerimento}" if d.suggerimento else "")
+
+
+# ------------------------------------------------------------------ modalità vocale
+def _e_vocale(messages: list[dict]) -> bool:
+    """Open WebUI in modalità vocale aggiunge un prompt di sistema che contiene il marcatore."""
+    marcatore = ((router.regole.get("voce") or {}).get("marcatore") or "MODALITÀ VOCALE").lower()
+    for m in messages:
+        if m.get("role") == "system" and marcatore in Router._testo(m).lower():
+            return True
+    return False
+
+
+_SIMBOLI_VOCE = re.compile(
+    "["
+    "\U0001F000-\U0001FAFF"   # emoji
+    "\u2600-\u27BF"           # simboli vari e dingbat
+    "\u2190-\u21FF"           # frecce
+    "\u2B00-\u2BFF\uFE0F\u200D"
+    "*_#`>~|•·"
+    "]"
+)
+
+
+def _pulisci_voce(testo: str) -> str:
+    """Toglie emoji e simboli di formattazione che la voce leggerebbe ad alta voce."""
+    return _SIMBOLI_VOCE.sub("", testo)
+
+
+def _pulisci_riga_sse(riga: str) -> str:
+    if not riga.startswith("data:") or riga.strip() == "data: [DONE]":
+        return riga
+    try:
+        dati = json.loads(riga[5:].strip())
+        for scelta in dati.get("choices", []):
+            delta = scelta.get("delta") or {}
+            if isinstance(delta.get("content"), str):
+                delta["content"] = _pulisci_voce(delta["content"])
+        return "data: " + json.dumps(dati, ensure_ascii=False)
+    except Exception:
+        return riga
 
 
 def _fonti_md(fonti: list[tuple[str, str]]) -> str:
@@ -162,6 +207,7 @@ async def chat(request: Request):
         return await _inoltra(corpo, d, stream, intestazione=False)
 
     d = await router.decidi(messages)
+    d.vocale = _e_vocale(messages)
     if d.testo_pulito is not None:
         corpo["messages"] = _sostituisci_ultimo_messaggio(messages, d.testo_pulito)
 
@@ -194,7 +240,10 @@ async def _inoltra(corpo: dict, d: Decisione, stream: bool, intestazione: bool =
         dati = r.json()
         if intestazione:
             msg = dati["choices"][0]["message"]
-            msg["content"] = _intestazione(d) + nota + (msg.get("content") or "") + _coda(d, fonti)
+            testo = msg.get("content") or ""
+            if d.vocale:
+                testo = _pulisci_voce(testo)
+            msg["content"] = _intestazione(d) + ("" if d.vocale else nota) + testo + _coda(d, fonti)
         dati["model"] = NOME_MODELLO
         return JSONResponse(dati)
 
@@ -204,9 +253,10 @@ async def _inoltra(corpo: dict, d: Decisione, stream: bool, intestazione: bool =
         if intestazione:
             yield _chunk(_intestazione(d))
         if usa_web:
-            yield _chunk("🔎 Cerco sul web...\n\n")
+            if not d.vocale:
+                yield _chunk("🔎 Cerco sul web...\n\n")
             corpo, fonti, nota = await _aggiungi_web(corpo, d)
-            if nota:
+            if nota and not d.vocale:
                 yield _chunk(nota)
         async with httpx.AsyncClient(timeout=600) as client:
             async with client.stream("POST", url, headers=headers, json=corpo) as r:
@@ -234,7 +284,7 @@ async def _inoltra(corpo: dict, d: Decisione, stream: bool, intestazione: bool =
                         if coda:
                             yield _chunk(coda)
                         fonti = []
-                    yield riga + "\n\n"
+                    yield (_pulisci_riga_sse(riga) if d.vocale else riga) + "\n\n"
 
     return StreamingResponse(generatore(), media_type="text/event-stream")
 

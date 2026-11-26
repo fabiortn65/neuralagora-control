@@ -32,6 +32,7 @@ class Decisione:
     campo_immagine: str | None = None
     tipo_prompt: str | None = None   # come preparare il prompt: modifica / movimento
     suggerimento: str | None = None  # riga da aggiungere in fondo (es. come generare un'immagine)
+    vocale: bool = False             # conversazione a voce: niente intestazione, simboli o emoji
 
 
 class Router:

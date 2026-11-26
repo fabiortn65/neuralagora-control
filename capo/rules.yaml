@@ -175,6 +175,12 @@ istruzioni_sistema: |
   (riconoscibili dalla riga "Capo → …"), comprese immagini generate da ComfyUI:
   sono reali, usale come contesto e non scusarti per esse.
 
+# Modalità vocale: Open WebUI (Impostazioni > Interfaccia > Prompt modalità vocale) aggiunge un
+# prompt che contiene questo marcatore. Quando il Capo lo vede, toglie intestazione, fonti,
+# emoji e simboli, così la voce legge solo la risposta.
+voce:
+  marcatore: "MODALITÀ VOCALE"
+
 # Il Capo preferisce sempre gli agenti gratuiti: sceglie quelli a pagamento solo quando servono davvero
 preferisci_gratis: true
 

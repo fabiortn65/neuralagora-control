@@ -79,6 +79,9 @@ services:
       AUDIO_TTS_OPENAI_API_KEY: not-needed
       AUDIO_TTS_MODEL: kokoro
       AUDIO_TTS_VOICE: if_sara
+      # Prompt della modalità vocale: il Capo riconosce "MODALITÀ VOCALE" e toglie simboli ed emoji
+      ENABLE_VOICE_MODE_PROMPT: "true"
+      VOICE_MODE_PROMPT_TEMPLATE: "MODALITÀ VOCALE: stai parlando a voce con l'utente, come in una telefonata. Rispondi in italiano, in modo breve e naturale. Non usare elenchi, titoli, grassetto, simboli, emoji, link o codice: solo frasi semplici che suonano bene lette ad alta voce."
     volumes:
       - ./data/open-webui:/app/backend/data
     ports:
