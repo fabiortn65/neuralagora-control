@@ -38,6 +38,11 @@ def _intestazione(d: Decisione) -> str:
     return f"> 🏛️ **Capo** → {d.agente} · *{d.motivo}*{web}\n\n"
 
 
+def _coda(d: Decisione, fonti: list[tuple[str, str]]) -> str:
+    """Quello che va in fondo alla risposta: fonti web ed eventuale suggerimento."""
+    return _fonti_md(fonti) + (f"\n\n{d.suggerimento}" if d.suggerimento else "")
+
+
 def _fonti_md(fonti: list[tuple[str, str]]) -> str:
     if not fonti:
         return ""
@@ -189,7 +194,7 @@ async def _inoltra(corpo: dict, d: Decisione, stream: bool, intestazione: bool =
         dati = r.json()
         if intestazione:
             msg = dati["choices"][0]["message"]
-            msg["content"] = _intestazione(d) + nota + (msg.get("content") or "") + _fonti_md(fonti)
+            msg["content"] = _intestazione(d) + nota + (msg.get("content") or "") + _coda(d, fonti)
         dati["model"] = NOME_MODELLO
         return JSONResponse(dati)
 
@@ -224,8 +229,10 @@ async def _inoltra(corpo: dict, d: Decisione, stream: bool, intestazione: bool =
                         yield _chunk("", fine=True)
                         yield "data: [DONE]\n\n"
                         return
-                    if riga.strip() == "data: [DONE]" and fonti:
-                        yield _chunk(_fonti_md(fonti))
+                    if riga.strip() == "data: [DONE]" and intestazione:
+                        coda = _coda(d, fonti)
+                        if coda:
+                            yield _chunk(coda)
                         fonti = []
                     yield riga + "\n\n"
 

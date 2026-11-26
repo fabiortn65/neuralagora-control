@@ -20,10 +20,26 @@ def test_comando_forzato():
     assert d.testo_pulito == "rivedi questa architettura"
 
 
-def test_parola_chiave_immagine():
+def test_parola_chiave_immagine_non_genera_ma_suggerisce():
     d = decidi("Crea un'immagine di un tramonto su Rieti")
+    assert d.gestore is None
+    assert "@immagine" in d.suggerimento
+
+
+def test_comando_immagine_genera():
+    d = decidi("@immagine un tramonto su Rieti")
     assert d.categoria == "immagine"
     assert d.gestore == "runpod"
+
+
+def test_parlare_di_video_non_genera():
+    d = decidi("scrivimi il testo per un'animazione e una clip video sul fitness")
+    assert d.gestore is None
+    assert "@video" in d.suggerimento
+
+
+def test_domanda_normale_senza_suggerimento():
+    assert decidi("ciao, come stai?").suggerimento is None
 
 
 def test_testo_lungo():
@@ -62,7 +78,7 @@ def test_parola_chiave_web():
 
 
 def test_immagini_senza_web():
-    d = decidi("crea un'immagine del meteo di oggi")
+    d = decidi("@immagine il meteo di oggi")
     assert d.categoria == "immagine"
     assert not d.serve_web
 
@@ -137,7 +153,7 @@ def test_foto_allegata_non_e_testo_lungo():
 
 
 def test_anima_foto_allegata():
-    d = asyncio.run(router.decidi(_con_foto("anima questa foto: cammina verso la palestra")))
+    d = asyncio.run(router.decidi(_con_foto("@anima cammina verso la palestra")))
     assert d.categoria == "anima_foto"
     assert d.endpoint == "wan-2-2-i2v-720"
     assert d.immagine == FOTO
@@ -151,9 +167,10 @@ def test_modifica_foto_allegata_con_comando():
     assert d.immagine == FOTO
 
 
-def test_anima_senza_foto_non_usa_la_categoria():
-    d = decidi("anima questa foto")
-    assert d.categoria != "anima_foto"
+def test_anima_senza_comando_suggerisce():
+    d = asyncio.run(router.decidi(_con_foto("anima questa foto: cammina verso la palestra")))
+    assert d.gestore is None
+    assert "@anima" in d.suggerimento
 
 
 def test_anima_l_ultima_foto_modificata():
@@ -162,12 +179,12 @@ def test_anima_l_ultima_foto_modificata():
          "![risultato](http://100.94.101.93:8100/output/1_x.png)\n\n"
          "[🔗 Originale su RunPod (valido 7 giorni)](https://cdn.runpod.example/edit.png)"},
     ]
-    d = decidi("ora animala: cammina sul marciapiede", extra=storia)
+    d = decidi("@anima cammina sul marciapiede", extra=storia)
     assert d.categoria == "anima_foto"
     assert d.immagine == "https://cdn.runpod.example/edit.png"
 
 
 def test_link_google_drive():
-    d = decidi("anima questa foto https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing")
+    d = decidi("@anima https://drive.google.com/file/d/1AbCdEfGhIjKlMnOp/view?usp=sharing")
     assert d.categoria == "anima_foto"
     assert d.immagine == "https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOp"

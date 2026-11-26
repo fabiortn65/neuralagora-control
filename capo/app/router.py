@@ -31,6 +31,7 @@ class Decisione:
     immagine: str | None = None      # foto da modificare o animare (data URI, link o file in output/)
     campo_immagine: str | None = None
     tipo_prompt: str | None = None   # come preparare il prompt: modifica / movimento
+    suggerimento: str | None = None  # riga da aggiungere in fondo (es. come generare un'immagine)
 
 
 class Router:
@@ -147,6 +148,13 @@ class Router:
                     return locale_img[-1]
         return None
 
+    @staticmethod
+    def _suggerimento(c: dict) -> str:
+        cmd = c.get("comando", "")
+        foto = " (con la foto allegata)" if c.get("richiede_immagine") else ""
+        return (f"💡 *Se vuoi che lo faccia {c['agente']}, scrivi `{cmd}` all'inizio del messaggio{foto}, "
+                f"seguito dalla descrizione. Costo: {c.get('costo', '?')}.*")
+
     def _categorie_immagine(self, con_immagine: bool) -> dict:
         return {n: c for n, c in self.categorie.items() if con_immagine or not c.get("richiede_immagine")}
 
@@ -212,14 +220,24 @@ class Router:
 
         # 4. Parole chiave (le categorie che lavorano su una foto solo se c'è una foto)
         c_immagine = self.trova_immagine(messages) is not None
+        suggerimento = None
+        for nome, c in self.categorie.items():
+            if c.get("solo_comando") and not suggerimento:
+                if any(p.lower() in minuscolo for p in c.get("parole_suggerimento", []) or []):
+                    suggerimento = self._suggerimento(c)
         for nome, c in self._categorie_immagine(c_immagine).items():
+            if c.get("solo_comando"):
+                continue
             for parola in c.get("parole_chiave", []) or []:
                 if parola.lower() in minuscolo:
-                    return self._decisione(nome, f"parola chiave «{parola}»")
+                    d = self._decisione(nome, f"parola chiave «{parola}»")
+                    d.suggerimento = suggerimento
+                    return d
 
         # 5. Classificazione con il modello locale (sceglie l'agente e se serve internet)
         categoria, web = await self._classifica(testo, c_immagine)
         d = self._decisione(categoria, "valutazione del Capo")
+        d.suggerimento = suggerimento
         if web:
             d.serve_web, d.motivo_web = True, "valutazione del Capo"
         return d

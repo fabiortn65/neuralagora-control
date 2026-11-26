@@ -37,10 +37,12 @@ Il Capo usa due endpoint pubblici di RunPod con la stessa `RUNPOD_API_KEY`:
 
 | Cosa scrivi | Endpoint | Costo indicativo |
 |---|---|---|
-| foto allegata + "modifica questa foto: …" (o `@modifica`) | `qwen-image-edit-2511` | 0,02 $ a foto |
-| foto allegata + "anima questa foto: …" (o `@anima`) | `wan-2-2-i2v-720` | 0,30 $ per 5 s |
+| foto allegata + `@modifica …` | `qwen-image-edit-2511` | 0,02 $ a foto |
+| foto allegata + `@anima …` | `wan-2-2-i2v-720` | 0,30 $ per 5 s |
 
-- "animala: …" subito dopo una modifica anima la foto appena modificata.
+- `@anima …` subito dopo una modifica anima la foto appena modificata.
+- Immagini e video partono **solo con il comando** (`@immagine`, `@video`, `@modifica`, `@anima`):
+  se ne parli e basta, il Capo risponde a testo e in fondo ricorda il comando da usare.
 - Se RunPod non accetta la foto allegata, caricala su Google Drive, condividila come
   «Chiunque abbia il link» e incolla il link nel messaggio.
 - Il Capo sceglie da solo il formato verticale od orizzontale guardando la foto.

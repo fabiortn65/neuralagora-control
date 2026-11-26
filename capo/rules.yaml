@@ -5,6 +5,8 @@
 #   2. testo molto lungo  -> documenti_lunghi
 #   3. richiesta di approfondimento -> agente più capace di quello precedente
 #   4. parole chiave      -> categoria corrispondente
+#      (immagini e video partono SOLO con il loro comando: le parole chiave
+#       aggiungono soltanto un suggerimento in fondo alla risposta)
 #   5. altrimenti il modello locale classifica la richiesta
 # ============================================================
 
@@ -110,7 +112,8 @@ categorie:
     costo: basso
     descrizione: modificare una foto allegata - cambiare abiti, sfondo, ambiente, luce, mantenendo la persona
     comando: "@modifica"
-    parole_chiave: ["modifica questa foto", "modifica la foto", "modifica l'immagine", "modificala",
+    solo_comando: true          # parte solo con il comando: niente spese per sbaglio
+    parole_suggerimento: ["modifica questa foto", "modifica la foto", "modifica l'immagine", "modificala",
                     "cambia l'abito", "cambia lo sfondo", "cambia sfondo", "trasforma questa foto",
                     "trasforma la foto", "mettile", "vestila"]
 
@@ -131,7 +134,8 @@ categorie:
     costo: medio
     descrizione: trasformare in video una foto allegata o appena creata, facendo muovere la persona o la scena
     comando: "@anima"
-    parole_chiave: ["anima questa foto", "anima la foto", "anima l'immagine", "animala", "animalo",
+    solo_comando: true          # parte solo con il comando: niente spese per sbaglio
+    parole_suggerimento: ["anima questa foto", "anima la foto", "anima l'immagine", "animala", "animalo",
                     "fai muovere", "trasforma in video", "rendila un video"]
 
   immagine:
@@ -141,7 +145,8 @@ categorie:
     costo: basso
     descrizione: creare o generare un'immagine, un logo, un'illustrazione
     comando: "@immagine"
-    parole_chiave: ["genera un'immagine", "crea un'immagine", "disegna", "illustrazione", "crea un logo"]
+    solo_comando: true          # parte solo con il comando: niente spese per sbaglio
+    parole_suggerimento: ["genera un'immagine", "crea un'immagine", "disegna", "illustrazione", "crea un logo"]
 
   video:
     agente: "🎬 Wan 2.2 (RunPod)"
@@ -157,7 +162,8 @@ categorie:
     costo: medio
     descrizione: creare o generare un video o un'animazione
     comando: "@video"
-    parole_chiave: ["genera un video", "crea un video", "animazione", "clip video"]
+    solo_comando: true          # parte solo con il comando: niente spese per sbaglio
+    parole_suggerimento: ["genera un video", "crea un video", "animazione", "clip video"]
 
 # Istruzioni date a ogni agente prima della conversazione
 istruzioni_sistema: |
