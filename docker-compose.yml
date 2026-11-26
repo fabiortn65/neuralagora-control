@@ -72,12 +72,26 @@ services:
       ENABLE_OLLAMA_API: "false"
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY}
       WEBUI_NAME: Neural Agorà Control
+      # Voce delle risposte: Kokoro (open source, gira sulla CPU). Valgono solo alla
+      # prima installazione: poi si cambiano in Pannello di amministrazione > Audio.
+      AUDIO_TTS_ENGINE: openai
+      AUDIO_TTS_OPENAI_API_BASE_URL: http://kokoro:8880/v1
+      AUDIO_TTS_OPENAI_API_KEY: not-needed
+      AUDIO_TTS_MODEL: kokoro
+      AUDIO_TTS_VOICE: if_sara
     volumes:
       - ./data/open-webui:/app/backend/data
     ports:
       - "3000:8080"
     depends_on:
       - capo
+      - kokoro
+    restart: unless-stopped
+
+  # Sintesi vocale open source (Kokoro-82M) con voci italiane, es. if_sara.
+  # Raggiungibile solo da Open WebUI (nessuna porta aperta sul PC).
+  kokoro:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
     restart: unless-stopped
 
   # Facoltativo: Ollama dentro Docker (Linux con GPU NVIDIA).
